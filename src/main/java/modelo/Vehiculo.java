@@ -55,4 +55,8 @@ public class Vehiculo {
     public void agregarPaquete(Paquete p) {
         paquetes.add(p);
     }
+
+    public void vaciarPaquetes() {
+        paquetes.clear();
+    }
 }

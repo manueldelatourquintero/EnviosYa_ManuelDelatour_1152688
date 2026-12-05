@@ -42,6 +42,22 @@ public class CentralEnvios {
         return false;
     }
 
+    private Vehiculo buscarMejorVehiculo(double peso) {
+        Vehiculo mejorVehiculo = null;
+        double mayorCapacidadLibre = -1;
+
+        for (Vehiculo v : vehiculos) {
+            if (v.estaDisponible()) {
+                double libre = v.getCapacidadLibre();
+                if (libre >= peso && libre > mayorCapacidadLibre) {
+                    mayorCapacidadLibre = libre;
+                    mejorVehiculo = v;
+                }
+            }
+        }
+        return mejorVehiculo;
+    }
+
     // RF1. Vehiculos - boton "Registrar vehiculo"
     public String registrarVehiculo(String placa, double capacidad) {
         if (placa == null || placa.trim().isEmpty()) {
@@ -123,19 +139,7 @@ public class CentralEnvios {
         }
 
         Paquete nuevoPaquete = new Paquete(guiaLimpia, destinoLimpio, peso);
-
-        Vehiculo mejorVehiculo = null;
-        double mayorCapacidadLibre = -1;
-
-        for (Vehiculo v : vehiculos) {
-            if (v.estaDisponible()) {
-                double libre = v.getCapacidadLibre();
-                if (libre >= peso && libre > mayorCapacidadLibre) {
-                    mayorCapacidadLibre = libre;
-                    mejorVehiculo = v;
-                }
-            }
-        }
+        Vehiculo mejorVehiculo = buscarMejorVehiculo(peso);
 
         if (mejorVehiculo != null) {
             mejorVehiculo.agregarPaquete(nuevoPaquete);
@@ -148,6 +152,48 @@ public class CentralEnvios {
 
     // RF3. Enviar vehiculo a taller - boton "Enviar a taller"
     public String enviarATaller(String placa) {
-        return "enviarATaller: sin implementar";
+        if (placa == null || placa.trim().isEmpty()) {
+            return "Error: la placa es obligatoria";
+        }
+
+        String placaLimpia = placa.trim();
+        Vehiculo vehiculo = buscarVehiculo(placaLimpia);
+        if (vehiculo == null) {
+            return "Error: no existe";
+        }
+        if (!vehiculo.estaDisponible()) {
+            return "Error: ya esta en taller";
+        }
+
+        ArrayList<Paquete> paquetesAEnviar = new ArrayList<>();
+        for (Paquete p : vehiculo.getPaquetes()) {
+            paquetesAEnviar.add(p);
+        }
+
+        vehiculo.setEstado("EN TALLER");
+        vehiculo.vaciarPaquetes();
+
+        int redistribuidos = 0;
+        int quedaronPendientes = 0;
+        String detalle = "";
+
+        for (Paquete p : paquetesAEnviar) {
+            Vehiculo destinoVehiculo = buscarMejorVehiculo(p.getPeso());
+            if (destinoVehiculo != null) {
+                destinoVehiculo.agregarPaquete(p);
+                redistribuidos++;
+                detalle += p.getGuia() + " pasa a " + destinoVehiculo.getPlaca() + "; ";
+            } else {
+                pendientes.add(p);
+                quedaronPendientes++;
+                detalle += p.getGuia() + " queda pendiente; ";
+            }
+        }
+
+        String resumen = redistribuidos + " redistribuidos, " + quedaronPendientes + " pendientes";
+        if (detalle.isEmpty()) {
+            return vehiculo.getPlaca() + " enviado a taller (estaba vacio). " + resumen;
+        }
+        return detalle + resumen;
     }
 }
