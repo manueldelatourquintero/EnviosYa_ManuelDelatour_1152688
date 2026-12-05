@@ -26,6 +26,22 @@ public class CentralEnvios {
         return null;
     }
 
+    private boolean existeGuia(String guia) {
+        for (Vehiculo v : vehiculos) {
+            for (Paquete p : v.getPaquetes()) {
+                if (p.getGuia().equalsIgnoreCase(guia)) {
+                    return true;
+                }
+            }
+        }
+        for (Paquete p : pendientes) {
+            if (p.getGuia().equalsIgnoreCase(guia)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // RF1. Vehiculos - boton "Registrar vehiculo"
     public String registrarVehiculo(String placa, double capacidad) {
         if (placa == null || placa.trim().isEmpty()) {
@@ -92,7 +108,42 @@ public class CentralEnvios {
 
     // RF2. Registrar paquete - boton "Registrar paquete"
     public String registrarPaquete(String guia, String destino, double peso) {
-        return "registrarPaquete: sin implementar";
+        if (guia == null || guia.trim().isEmpty() || destino == null || destino.trim().isEmpty()) {
+            return "Error: guia y destino son obligatorios";
+        }
+        if (peso <= 0) {
+            return "Error: peso mayor que cero";
+        }
+
+        String guiaLimpia = guia.trim();
+        String destinoLimpio = destino.trim();
+
+        if (existeGuia(guiaLimpia)) {
+            return "Error: guia repetida";
+        }
+
+        Paquete nuevoPaquete = new Paquete(guiaLimpia, destinoLimpio, peso);
+
+        Vehiculo mejorVehiculo = null;
+        double mayorCapacidadLibre = -1;
+
+        for (Vehiculo v : vehiculos) {
+            if (v.estaDisponible()) {
+                double libre = v.getCapacidadLibre();
+                if (libre >= peso && libre > mayorCapacidadLibre) {
+                    mayorCapacidadLibre = libre;
+                    mejorVehiculo = v;
+                }
+            }
+        }
+
+        if (mejorVehiculo != null) {
+            mejorVehiculo.agregarPaquete(nuevoPaquete);
+            return "A " + mejorVehiculo.getPlaca() + " (quedan " + mejorVehiculo.getCapacidadLibre() + " kg)";
+        } else {
+            pendientes.add(nuevoPaquete);
+            return "Pendiente: no cabe en ninguno";
+        }
     }
 
     // RF3. Enviar vehiculo a taller - boton "Enviar a taller"

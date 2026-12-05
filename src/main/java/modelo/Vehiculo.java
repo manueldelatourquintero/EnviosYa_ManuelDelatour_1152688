@@ -28,6 +28,10 @@ public class Vehiculo {
         return estado;
     }
 
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
     public ArrayList<Paquete> getPaquetes() {
         return paquetes;
     }
@@ -38,5 +42,17 @@ public class Vehiculo {
             total += p.getPeso();
         }
         return total;
+    }
+
+    public double getCapacidadLibre() {
+        return capacidad - getPesoCargado();
+    }
+
+    public boolean estaDisponible() {
+        return "DISPONIBLE".equalsIgnoreCase(this.estado);
+    }
+
+    public void agregarPaquete(Paquete p) {
+        paquetes.add(p);
     }
 }
